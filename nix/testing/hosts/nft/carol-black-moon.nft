@@ -1,0 +1,43 @@
+# carol: black interface (sunMoonNet/192.168.0.x / fec0::/16) facing moon
+#
+# Road-warrior: only IKE and ESP are permitted on the moon-facing interface.
+# Traffic to aliceNet must go through the IPsec tunnel (leak-out detects bypass).
+
+table inet carol-black-moon {
+  counter input-drop {}
+  counter output-drop {}
+  counter output-leak {}
+  counter output-ipsec {}
+  counter leak-out {}
+
+  chain input-black {
+    type filter hook input priority filter;
+    iifname != "black" return
+    udp dport { 500, 4500 } accept
+    meta l4proto esp accept
+    ct state established,related accept
+    counter name input-drop drop
+  }
+
+  chain output-black {
+    type filter hook output priority filter;
+    oifname != "black" return
+    udp dport { 500, 4500 } accept
+    meta l4proto esp accept
+    ct state established,related accept
+    rt ipsec exists ip daddr 10.1.0.0/16 counter name output-ipsec accept
+    rt ipsec exists ip6 daddr fec1::/16 counter name output-ipsec accept
+    ip daddr 10.1.0.0/16 counter name output-leak drop
+    ip6 daddr fec1::/16 counter name output-leak drop
+  }
+
+  chain postrouting-leak {
+    type filter hook postrouting priority filter;
+    oifname != "black" return
+    meta l4proto esp return
+    rt ipsec exists ip daddr 10.1.0.0/16 counter name output-ipsec accept
+    rt ipsec exists ip6 daddr fec1::/16 counter name output-ipsec accept
+    ip daddr 10.1.0.0/16 counter name leak-out drop
+    ip6 daddr fec1::/16 counter name leak-out drop
+  }
+}

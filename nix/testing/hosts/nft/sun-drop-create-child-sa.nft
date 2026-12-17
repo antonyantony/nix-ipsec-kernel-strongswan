@@ -1,0 +1,25 @@
+# sun: drop every CREATE_CHILD_SA (IKE exchange type 36) on the black
+# interface, in both directions, so no per-CPU SA can be negotiated.
+#
+# Raw payload offsets (bits): the IKE header starts after the 8 byte UDP
+# header and the exchange type is at IKE byte 18, hence 208 on port 500.
+# On port 4500 a 4 byte zero non-ESP marker precedes IKE (+32 bits), which
+# also keeps ESP-in-UDP out.
+#
+# Release the drop with: nft delete table inet ike-drop
+
+table inet ike-drop {
+  counter dropped {}
+
+  chain in {
+    type filter hook input priority -150;
+    iifname "black" udp dport 500 @th,208,8 36 counter name "dropped" drop
+    iifname "black" udp dport 4500 @th,64,32 0 @th,240,8 36 counter name "dropped" drop
+  }
+
+  chain out {
+    type filter hook output priority -150;
+    oifname "black" udp dport 500 @th,208,8 36 counter name "dropped" drop
+    oifname "black" udp dport 4500 @th,64,32 0 @th,240,8 36 counter name "dropped" drop
+  }
+}

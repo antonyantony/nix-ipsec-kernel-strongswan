@@ -1,0 +1,14 @@
+table inet sun-black-moon {
+  counter udp-input-ephermal {}
+  counter udp-output-ephermal {}
+
+  chain input-black {
+    type filter hook input priority filter;
+    ip saddr 192.168.0.1 udp dport 49152-65535 counter name udp-input-ephermal accept
+  }
+
+  chain output-black {
+    type filter hook output priority filter;
+    ip daddr 192.168.0.1 udp sport 49152-65535 counter name udp-output-ephermal accept
+  }
+}

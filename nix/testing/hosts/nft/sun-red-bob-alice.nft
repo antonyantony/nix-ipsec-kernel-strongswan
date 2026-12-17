@@ -1,0 +1,31 @@
+# sun: red interface (bobNet/10.2.x.x) facing bob
+#
+# Symmetric to moon-red-alice-bob.nft.
+
+table inet sun-red-bob-alice {
+  counter icmp-errors {}
+  counter icmpv6-errors {}
+  counter fwd-bob-to-alice {}
+  counter fwd-alice-to-bob {}
+  counter fwd-drop-black {}
+
+  chain input-red {
+    type filter hook input priority filter;
+    iifname != "red" return
+    icmp type { destination-unreachable, time-exceeded } counter name icmp-errors accept
+    icmpv6 type { destination-unreachable, time-exceeded, packet-too-big } counter name icmpv6-errors accept
+    ip saddr 10.2.0.0/16 accept
+    ip6 saddr fec2::/16 accept
+    ct state established,related accept
+    drop
+  }
+
+  chain forward-red {
+    type filter hook forward priority filter;
+    iifname "red" ip saddr 10.2.0.0/16 ip daddr 10.1.0.0/16 counter name fwd-bob-to-alice accept
+    iifname "red" ip6 saddr fec2::/16 ip6 daddr fec1::/16 counter name fwd-bob-to-alice accept
+    iifname "black" ip saddr 10.1.0.0/16 ip daddr 10.2.0.0/16 counter name fwd-alice-to-bob accept
+    iifname "black" ip6 saddr fec1::/16 ip6 daddr fec2::/16 counter name fwd-alice-to-bob accept
+    iifname "black" counter name fwd-drop-black drop
+  }
+}

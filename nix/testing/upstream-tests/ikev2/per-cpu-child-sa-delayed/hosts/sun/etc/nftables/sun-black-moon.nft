@@ -1,0 +1,60 @@
+# Derived from nix/testing/hosts/nft/sun-black-moon.nft: interface names black/red
+# replaced by eth0/eth1, which the strongSwan testing guests use. ssh (tcp 22)
+# is allowed because do-tests reaches the guests over eth0, as in upstream's
+# iptables.rules.
+# sun: black interface (sunMoonNet/192.168.0.x / fec0::/16) facing moon
+#
+# Symmetric to moon-black-sun.nft.
+
+table inet sun-black-moon {
+  counter input-drop {}
+  counter input-ignore {}
+  counter output-drop {}
+  counter output-ignore {}
+  counter output-ipsec {}
+  counter postrouting-ipsec {}
+  counter leak-out {}
+
+  chain input-black {
+    type filter hook input priority filter;
+    iifname != "eth0" return
+    tcp dport 22 accept
+    udp dport { 500, 4500 } accept
+    meta l4proto esp accept
+    meta l4proto 49 accept
+    ct state established,related accept
+    ip daddr 224.0.0.0/4 counter name input-ignore return
+    ip6 daddr ff00::/8 counter name input-ignore return
+    icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert } accept
+    counter name input-drop drop
+  }
+
+  chain output-black {
+    type filter hook output priority filter;
+    oifname != "eth0" return
+    tcp sport 22 accept
+    udp sport { 500, 4500 } accept
+    meta l4proto esp accept
+    meta l4proto 49 accept
+    ct state established,related accept
+    ip daddr 224.0.0.0/4 counter name output-ignore return
+    ip6 daddr ff00::/8 counter name output-ignore return
+    icmpv6 type { nd-neighbor-solicit, nd-neighbor-advert } accept
+    rt ipsec exists ip saddr { 10.1.0.0/16, 10.2.0.0/16 } counter name output-ipsec accept
+    rt ipsec exists ip6 saddr { fec1::/16, fec2::/16 } counter name output-ipsec accept
+    counter name output-drop drop
+  }
+
+  chain postrouting-leak {
+    type filter hook postrouting priority filter;
+    oifname != "eth0" return
+    meta l4proto esp return
+    meta l4proto 49 return
+    rt ipsec exists ip saddr { 10.1.0.0/16, 10.2.0.0/16 } counter name postrouting-ipsec accept
+    rt ipsec exists ip6 saddr { fec1::/16, fec2::/16 } counter name postrouting-ipsec accept
+    ip saddr { 10.1.0.0/16, 10.2.0.0/16 } counter name leak-out drop
+    ip daddr { 10.1.0.0/16, 10.2.0.0/16 } counter name leak-out drop
+    ip6 saddr { fec1::/16, fec2::/16 } counter name leak-out drop
+    ip6 daddr { fec1::/16, fec2::/16 } counter name leak-out drop
+  }
+}

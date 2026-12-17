@@ -1,0 +1,8 @@
+moon::swanctl --terminate --ike gw-gw 2> /dev/null
+moon::systemctl stop strongswan
+sun::systemctl stop strongswan
+moon::sysctl -w net.core.xfrm_acq_expires=30
+sun::sysctl -w net.core.xfrm_acq_expires=30
+moon::nft flush ruleset
+sun::nft flush ruleset
+sun::set-cpu-affinity eth1 0-1

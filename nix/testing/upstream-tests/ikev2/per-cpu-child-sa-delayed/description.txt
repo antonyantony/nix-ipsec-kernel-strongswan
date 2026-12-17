@@ -1,0 +1,9 @@
+The gateways <b>moon</b> and <b>sun</b> use per-CPU CHILD_SAs (<b>per_cpu_sas = encap</b>)
+with <b>Preshared Keys</b>. The CREATE_CHILD_SA exchanges that would create the per-CPU SAs
+are dropped on <b>sun</b> (IKE exchange type 36, ports 500 and 4500), so the per-CPU acquires
+stay pending.
+<p>
+While they are pending, pings from different CPUs, including a second packet on a CPU whose
+acquire is already pending, must still be tunneled via the fallback SA created during IKE_AUTH.
+Then the drop is removed, the IKE retransmission creates the per-CPU SA, and a CPU whose
+acquire was suppressed by another CPU's pending acquire must get its own SA after its next packet.

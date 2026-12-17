@@ -1,0 +1,20 @@
+moon::swanctl --list-sas --raw 2> /dev/null::gw-gw.*state=ESTABLISHED.*child-sas.*net-net.*state=INSTALLED.*per-cpu-sas=yes::YES
+sun:: swanctl --list-sas --raw 2> /dev/null::gw-gw.*state=ESTABLISHED.*child-sas.*net-net.*state=INSTALLED.*per-cpu-sas=yes::YES
+moon::taskset -c 2 ping -f -c 8 -W 8 -I PH_IP_MOON1 PH_IP_BOB::0% packet loss::YES
+moon::swanctl --list-sas --raw 2> /dev/null::cpu=[0-9]::NO
+# the acquire for CPU 2 is still pending: larval state (spi 0) next to the fallback SA
+moon::ip xfrm state | grep -c 'spi 0x00000000'::^[1-9]::YES
+sun::nft list counter inet ike-drop dropped::packets [1-9]::YES
+# release CREATE_CHILD_SA, the IKE retransmission completes the exchange
+sun::nft delete table inet ike-drop
+moon::sleep 1
+moon::swanctl --list-sas --raw 2> /dev/null::child-sas.*net-net.*cpu=2::YES
+moon::taskset -c 2 ping -f -c 8 -W 8 -I PH_IP_MOON1 PH_IP_BOB::0% packet loss::YES
+# the first flood (held) went out and back via the fallback SA, the second flood must not use it
+moon::swanctl --list-sas --child-id 2 --raw 2> /dev/null::child-sas.*net-net.*packets-in=8.*packets-out=8::YES
+# the second flood was sent via the new per-CPU SA, which did not exist while CREATE_CHILD_SA was held
+moon::swanctl --list-sas --child-id 3 --raw 2> /dev/null::child-sas.*net-net.*cpu=2.*packets-out=8::YES
+# the larval state was should be there by the per-CPU SA
+moon::ip xfrm state | grep -c 'spi 0x00000000'::^[1-9]::YES
+sun::tcpdump::IP moon.strongswan.org.* > sun.strongswan.org.ipsec-nat-t: UDP-encap: ESP::YES
+sun::tcpdump::IP sun.strongswan.org.* > moon.strongswan.org.ipsec-nat-t: UDP-encap: ESP::YES

@@ -1,0 +1,16 @@
+# Derived from nix/testing/hosts/nft/sun-black-moon-udp-epheremal.nft: interface names black/red
+# replaced by eth0/eth1, which the strongSwan testing guests use.
+table inet sun-black-moon {
+  counter udp-input-ephermal {}
+  counter udp-output-ephermal {}
+
+  chain input-black {
+    type filter hook input priority filter;
+    ip saddr 192.168.0.1 udp dport 49152-65535 counter name udp-input-ephermal accept
+  }
+
+  chain output-black {
+    type filter hook output priority filter;
+    ip daddr 192.168.0.1 udp sport 49152-65535 counter name udp-output-ephermal accept
+  }
+}

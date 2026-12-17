@@ -1,0 +1,19 @@
+sun::set-cpu-affinity eth1 0
+sun::nft -f /etc/nftables/sun-black-moon-udp-epheremal.nft
+sun::nft -f /etc/nftables/sun-black-moon.nft
+sun::nft -f /etc/nftables/sun-red-bob-alice.nft
+moon::nft -f /etc/nftables/moon-black-sun-udp-epheremal.nft
+moon::nft -f /etc/nftables/moon-black-sun.nft
+moon::nft -f /etc/nftables/moon-red-alice-bob.nft
+# keep larval (acquire) states for 120s so they cannot expire while CREATE_CHILD_SA is held
+moon::sysctl -w net.core.xfrm_acq_expires=120
+sun::systemctl start strongswan
+moon::systemctl start strongswan
+sun::expect-connection gw-gw
+moon::expect-connection gw-gw
+# hold CREATE_CHILD_SA (IKE exchange type 36) on sun in both directions
+sun::nft -f /etc/nftables/hold/sun-drop-create-child-sa.nft
+# trigger the creation of the fallback SA, use -I so no UDP socket is used to
+# determine the source address and trigger the acquire (this packet is lost)
+moon::ping -c 1 -W 1 -I PH_IP_MOON1 PH_IP_BOB
+moon::sleep 2

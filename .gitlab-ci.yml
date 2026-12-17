@@ -1,0 +1,34 @@
+# Only run on merge requests, tags, or the main branch
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == 'push'
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+stages:
+  - run
+
+variables:
+  GIT_URL: "git@${CI_SERVER_HOST}:"
+  GIT_SSH_URL: "ssh://git@${CI_SERVER_HOST}/"
+  HTTPS_URL: "https://gitlab-ci-token:${CI_JOB_TOKEN}@${CI_SERVER_HOST}/"
+
+default:
+  tags:
+    - nix
+  before_script:
+    # Use the HTTPS URL with a gitlab CI token to clone/fetch repositories.
+    - git config --global --add url."$HTTPS_URL".insteadOf "$GIT_URL"
+    - git config --global --add url."$HTTPS_URL".insteadOf "$GIT_SSH_URL"
+
+tests-ipsec:
+  stage: run
+    # only: [ main ] # while testing enable on all branches
+  script:
+    - nix-build --no-out-link -A checks.tests
+
+tests-next:
+  stage: run
+    # only: [ main ] # while testing enable on all branches
+  script:
+    - nix-build --no-out-link -A checks.tests --arg kernelUrl "https://git.kernel.org/pub/scm/linux/kernel/git/klassert/ipsec-next.git"

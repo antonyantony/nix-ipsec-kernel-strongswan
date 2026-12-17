@@ -1,0 +1,8 @@
+/result*
+*.qcow*
+
+.pre-commit-config.yaml
+.direnv
+
+*.orig
+.nixos-test-history

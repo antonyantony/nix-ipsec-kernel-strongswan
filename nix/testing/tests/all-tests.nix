@@ -102,6 +102,7 @@
     ipv4-03-net-2-net = run ./ipv4-03-net-2-net.nix;
     ipv4-03-net-2-net-iptfs = run ./ipv4-03-net-2-net-iptfs.nix;
     moon-swanctl = run ./moon-swanctl.nix;
+    rw-cert = run ./rw-cert.nix;
   };
 
   runIpsecGit = runTestKernel "https://git.kernel.org/pub/scm/linux/kernel/git/klassert/ipsec.git" "master";

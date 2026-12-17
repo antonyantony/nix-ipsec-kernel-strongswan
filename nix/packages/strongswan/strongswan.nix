@@ -4,6 +4,8 @@
   strongSwanUrl,
   strongSwanRef,
   strongSwanRev ? null,
+  # extra plugins to build (basevpn.strongswan.extraPlugins)
+  extraPlugins ? [],
   ...
 }:
 pkgs.strongswan.overrideAttrs (old: rec {
@@ -108,5 +110,5 @@ pkgs.strongswan.overrideAttrs (old: rec {
     "--enable-counters"
     "--enable-save-keys"
     "--enable-ml"
-  ];
+  ] ++ map (p: "--enable-${p}") extraPlugins;
 })

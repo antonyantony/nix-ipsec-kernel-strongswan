@@ -11,6 +11,7 @@
     strongSwanUrl = cfg.url;
     strongSwanRef = cfg.ref;
     strongSwanRev = cfg.rev;
+    extraPlugins = cfg.extraPlugins;
   };
 
   # Plugins built by strongswan.nix's configureFlags (--disable-defaults plus
@@ -89,6 +90,8 @@
     "xauth-generic"
   ];
 in {
+  imports = [./basevpn-strongswan-testing.nix];
+
   options.basevpn.strongswan = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -106,6 +109,15 @@ in {
       type = lib.types.nullOr lib.types.str;
       default = null;
     };
+    extraPlugins = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [];
+      description = ''
+        Plugins to build (--enable-<name>) and load in charon on top of the
+        common set. Lets a feature such as testCerts add what it needs without
+        rebuilding strongSwan for tests that don't use it.
+      '';
+    };
   };
 
   config = lib.mkIf cfg.enable {
@@ -121,7 +133,7 @@ in {
       charon {
         load_modular = yes
         plugins {
-          ${lib.concatMapStrings (name: "${name} { load = yes }\n          ") charonPlugins}
+          ${lib.concatMapStrings (name: "${name} { load = yes }\n          ") (charonPlugins ++ cfg.extraPlugins)}
         }
       }
       include /etc/strongswan.d/*.conf
